@@ -1,0 +1,48 @@
+version: '3.8'
+
+services:
+  postgres:
+    image: postgres:17.0-alpine
+    container_name: postgres_db
+    environment:
+      POSTGRES_DB: app_db
+      POSTGRES_USER: app_user
+      POSTGRES_PASSWORD: app_password
+    ports:
+      - "5440:5432"
+    volumes:
+      - ./data/postgres:/var/lib/postgresql/data
+    networks:
+      - app_network
+
+  oura-auth:
+    build: ./oura
+    container_name: oura_auth
+    ports:
+      - "8000:8000"
+    environment:
+      DATABASE_URL: postgresql://app_user:app_password@postgres:5432/app_db
+    depends_on:
+      - postgres
+    networks:
+      - app_network
+    volumes:
+      - ./oura/.env:/app/.env
+
+  strava-auth:
+    build: ./strava
+    container_name: strava_auth
+    ports:
+      - "8001:8000"
+    environment:
+      DATABASE_URL: postgresql://app_user:app_password@postgres:5432/app_db
+    depends_on:
+      - postgres
+    networks:
+      - app_network
+    volumes:
+      - ./strava/.env:/app/.env
+
+networks:
+  app_network:
+    driver: bridge
